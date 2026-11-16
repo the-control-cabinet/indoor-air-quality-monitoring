@@ -34,6 +34,9 @@
 | **True CO₂ (NDIR)** | ESPHome ESP32 + NDIR sensor (SCD4x or SenseAir S8 class) | AI | 📐 Planned |
 | Room occupancy | BLE presence (Bermuda) | DI | ✅ Live (other repo) |
 | Ventilation command | Extract fans / window prompt | DO / notify | 📐 Planned |
+| Main bedroom humidity (shower spikes) | Zigbee CO₂/temperature/humidity sensor | AI | ✅ Live |
+| Dehumidifier power (proof of running) | Smart plug power meter | AI | ✅ Live |
+| Dehumidifier stop (power cut and restore) | Smart plug | DO | ✅ Live ([doc 01](docs/01-shower-dehumidifier-control.md)) |
 
 Data: [data/iaq-points.csv](data/iaq-points.csv)
 
@@ -89,10 +92,13 @@ DCV doesn't have to wait for mechanical ventilation: the **air purifiers and the
 ## 6. Issues and lessons
 - **Flaky Zigbee CO₂/VOC sensor:** stale "failed: lqi" reports, a router-path problem, plus chatty reporting. Fixed with a reporting throttle (60 s); mesh routing is under review.
 - **Estimated CO₂ isn't CO₂:** the main lesson. The sensor's technology determines what it can control.
+- **A fixed humidity target fails when the room's own level drifts** (47-55 % in one week): the dehumidifier now stops when 80 % of the shower spike has cleared, measured against the room's own baseline, which is capped at its 24-hour median because nights run 2.5-3.5 points higher ([doc 01](docs/01-shower-dehumidifier-control.md)).
 
 ## 7. Roadmap
 - [ ] Add an NDIR CO₂ sensor (ESPHome), calibrated against outdoor air (~420 ppm).
 - [ ] IAQ dashboard (per room) and alerts.
+- [x] First humidity control live: shower dehumidifier stop logic ([doc 01](docs/01-shower-dehumidifier-control.md)).
+- [ ] Per-room mould-risk indicator (humidity and surface temperature / dew point), starting with the en-suites.
 - [ ] DCV automations with outdoor AQ and pollen hold-off.
 - [ ] Link to occupancy and the heating interlock.
 

@@ -1,0 +1,224 @@
+# Master Bedroom dehumidifier auto-off (16 Nov 2026, v2: baseline capped at the 24-hour median,
+# because the room runs 2.5-3.5 points higher overnight than in the afternoon)
+# Save as /config/packages/master_bedroom_humidifier.yaml, then restart HA.
+
+input_number:
+  master_bedroom_dehumidifier_recovery:
+    name: Master Bedroom dehumidifier spike recovery
+    min: 50
+    max: 95
+    step: 5
+    initial: 80
+    unit_of_measurement: "%"
+    icon: mdi:chart-bell-curve
+    mode: slider
+  master_bedroom_dehumidifier_min_margin:
+    name: Master Bedroom dehumidifier minimum margin above baseline
+    min: 0
+    max: 5
+    step: 0.5
+    initial: 2
+    unit_of_measurement: "%"
+    icon: mdi:plus-minus-variant
+    mode: slider
+  master_bedroom_dehumidifier_max_run:
+    name: Master Bedroom dehumidifier max run
+    min: 0.5
+    max: 6
+    step: 0.5
+    initial: 2
+    unit_of_measurement: h
+    icon: mdi:timer-off-outline
+    mode: slider
+  master_bedroom_humidity_baseline:
+    name: Master Bedroom humidity baseline (pre-shower)
+    min: 0
+    max: 100
+    step: 0.1
+    unit_of_measurement: "%"
+    icon: mdi:water-check
+    mode: box
+  master_bedroom_humidity_peak:
+    name: Master Bedroom humidity shower peak
+    min: 0
+    max: 100
+    step: 0.1
+    unit_of_measurement: "%"
+    icon: mdi:water-alert
+    mode: box
+
+sensor:
+  - platform: statistics
+    name: Master Bedroom humidity avg 5min
+    unique_id: master_bedroom_humidity_avg_5min
+    entity_id: sensor.co2_temp_rh_sensor_master_bedroom_sonoff_10027ab75b_humidity
+    state_characteristic: mean
+    max_age:
+      minutes: 5
+    sampling_size: 50
+    keep_last_sample: true
+    precision: 1
+  - platform: statistics
+    name: Master Bedroom humidity min 2h
+    unique_id: master_bedroom_humidity_min_2h
+    entity_id: sensor.co2_temp_rh_sensor_master_bedroom_sonoff_10027ab75b_humidity
+    state_characteristic: value_min
+    max_age:
+      hours: 2
+    sampling_size: 500
+    keep_last_sample: true
+    precision: 1
+  - platform: statistics
+    name: Master Bedroom humidity median 24h
+    unique_id: master_bedroom_humidity_median_24h
+    entity_id: sensor.co2_temp_rh_sensor_master_bedroom_sonoff_10027ab75b_humidity
+    state_characteristic: median
+    max_age:
+      hours: 24
+    sampling_size: 3000
+    keep_last_sample: true
+    precision: 1
+  - platform: statistics
+    name: Master Bedroom humidity max 1h
+    unique_id: master_bedroom_humidity_max_1h
+    entity_id: sensor.co2_temp_rh_sensor_master_bedroom_sonoff_10027ab75b_humidity
+    state_characteristic: value_max
+    max_age:
+      hours: 1
+    sampling_size: 300
+    keep_last_sample: true
+    precision: 1
+
+template:
+  - binary_sensor:
+      - name: Master Bedroom dehumidifier running
+        unique_id: master_bedroom_dehumidifier_running
+        icon: mdi:air-humidifier-off
+        state: >
+          {{ states('sensor.sonoff_iplug_master_bedroom_power') | float(0) > 20 }}
+        delay_on: "00:10:00"
+        delay_off: "00:05:00"
+  - sensor:
+      - name: Master Bedroom dehumidifier off level
+        unique_id: master_bedroom_dehumidifier_off_level
+        unit_of_measurement: "%"
+        icon: mdi:water-minus
+        state: >
+          {% set base = states('input_number.master_bedroom_humidity_baseline') | float(0) %}
+          {% set peak = states('input_number.master_bedroom_humidity_peak') | float(0) %}
+          {% set rec = states('input_number.master_bedroom_dehumidifier_recovery') | float(80) / 100 %}
+          {% set minm = states('input_number.master_bedroom_dehumidifier_min_margin') | float(2) %}
+          {% set rise = [peak - base, 0] | max %}
+          {{ (base + [rise * (1 - rec), minm] | max) | round(1) }}
+
+automation:
+  - id: master_bedroom_dehumidifier_capture_baseline
+    alias: "Master Bedroom dehumidifier: capture baseline and peak"
+    description: >
+      When the dehumidifier starts, store the lowest humidity of the previous
+      2 hours (pre-shower baseline) and the highest of the previous hour (peak).
+    mode: single
+    trigger:
+      - platform: numeric_state
+        entity_id: sensor.sonoff_iplug_master_bedroom_power
+        above: 20
+        for: "00:00:30"
+    action:
+      - variables:
+          now_avg: >
+            {% set a = states('sensor.master_bedroom_humidity_avg_5min') %}
+            {{ a | float if is_number(a) else states('sensor.co2_temp_rh_sensor_master_bedroom_sonoff_10027ab75b_humidity') | float(50) }}
+          min2h: >
+            {% set m = states('sensor.master_bedroom_humidity_min_2h') %}
+            {{ m | float if is_number(m) else now_avg }}
+          median24h: >
+            {% set d = states('sensor.master_bedroom_humidity_median_24h') %}
+            {{ d | float if is_number(d) else min2h }}
+          base: "{{ [min2h | float, median24h | float] | min }}"
+          peak: >
+            {% set x = states('sensor.master_bedroom_humidity_max_1h') %}
+            {{ [x | float if is_number(x) else now_avg, now_avg] | max }}
+      - service: input_number.set_value
+        target:
+          entity_id: input_number.master_bedroom_humidity_baseline
+        data:
+          value: "{{ base }}"
+      - service: input_number.set_value
+        target:
+          entity_id: input_number.master_bedroom_humidity_peak
+        data:
+          value: "{{ peak }}"
+      - delay: "00:00:02"
+      - service: logbook.log
+        data:
+          name: Master Bedroom dehumidifier
+          message: >
+            Started at {{ states('sensor.sonoff_iplug_master_bedroom_power') }} W;
+            baseline {{ base }} % (2 h min {{ min2h }}, 24 h median {{ median24h }}),
+            peak {{ peak }} %, now {{ now_avg }} %;
+            will stop at {{ states('sensor.master_bedroom_dehumidifier_off_level') }} %.
+
+  - id: master_bedroom_dehumidifier_auto_off
+    alias: "Master Bedroom dehumidifier: off when spike cleared, then re-power plug"
+    description: >
+      Running at least 10 min, then 5-min average humidity at or below the off
+      level for a further 10 min (or max run reached): cut the plug, wait 15 s,
+      switch the plug back on so the dehumidifier has power for its touch button
+      next time. If it restarts on its own, cut the plug again and leave it off.
+    mode: single
+    trigger:
+      - platform: template
+        id: spike_cleared
+        value_template: >
+          {% set rh = states('sensor.master_bedroom_humidity_avg_5min') %}
+          {% set off = states('sensor.master_bedroom_dehumidifier_off_level') %}
+          {{ is_number(rh) and is_number(off)
+             and rh | float <= off | float
+             and is_state('binary_sensor.master_bedroom_dehumidifier_running', 'on') }}
+        for: "00:10:00"
+      - platform: template
+        id: max_run
+        value_template: >
+          {% set hrs = states('input_number.master_bedroom_dehumidifier_max_run') | float(2) %}
+          {{ is_state('binary_sensor.master_bedroom_dehumidifier_running', 'on')
+             and (now() - states.binary_sensor.master_bedroom_dehumidifier_running.last_changed).total_seconds()
+                 >= hrs * 3600 - 600 }}
+    action:
+      - variables:
+          reason: "{{ 'Spike cleared' if trigger.id == 'spike_cleared' else 'Max run reached' }}"
+          rh_at_off: "{{ states('sensor.master_bedroom_humidity_avg_5min') }}"
+      - service: switch.turn_off
+        target:
+          entity_id: switch.sonoff_iplug_master_bedroom
+      - delay: "00:00:15"
+      - service: switch.turn_on
+        target:
+          entity_id: switch.sonoff_iplug_master_bedroom
+      - wait_for_trigger:
+          - platform: numeric_state
+            entity_id: sensor.sonoff_iplug_master_bedroom_power
+            above: 20
+        timeout: "00:01:00"
+        continue_on_timeout: true
+      - if:
+          - condition: template
+            value_template: "{{ wait.trigger is not none }}"
+        then:
+          - service: switch.turn_off
+            target:
+              entity_id: switch.sonoff_iplug_master_bedroom
+          - service: logbook.log
+            data:
+              name: Master Bedroom dehumidifier
+              message: >
+                {{ reason }} at {{ rh_at_off }} % but it restarted on re-power;
+                plug left OFF (turn the plug on before using it next time).
+        else:
+          - service: logbook.log
+            data:
+              name: Master Bedroom dehumidifier
+              message: >
+                {{ reason }}: off at {{ rh_at_off }} % average
+                (off level {{ states('sensor.master_bedroom_dehumidifier_off_level') }} %,
+                baseline {{ states('input_number.master_bedroom_humidity_baseline') }} %,
+                peak {{ states('input_number.master_bedroom_humidity_peak') }} %); plug re-powered.

@@ -1,0 +1,43 @@
+# 01 · Shower Dehumidifier: Stop When the Spike Has Cleared, Not at a Fixed Setpoint
+
+[← Back to README](../README.md)
+
+**Status (16 Nov 2026): live in the main bedroom (en-suite showers vent into it). First run worked as designed; baseline refined the same day from a week of data.**
+
+## 1. The problem
+
+A plug-in dehumidifier is started by hand (touch button) after showers. Its own timer has a 6-hour minimum, so it runs far longer than needed. The plug can cut power, but the dehumidifier does not restart when power returns, which is useful: cutting and restoring power turns it off and leaves it ready for the next touch.
+
+## 2. What a week of data showed (9-16 Nov)
+
+| Observation | Consequence |
+|---|---|
+| Resting humidity drifts 47-55 % across the week | A fixed target (e.g. 52 %) would never stop on some days |
+| Shower spikes are +6 to +12 points | Large enough to detect against the room's own level |
+| Most of a spike clears in 30-60 min without help, then a slow 1-3 point tail lasts hours | Chasing the tail wastes energy: stop when **most** of the spike has gone |
+| Afternoons run **2.5-3.5 points lower** than overnight | A baseline taken from the hours before the showers is raised by the night (sleeping, a cooler room) |
+
+## 3. Control logic
+
+| Element | Rule |
+|---|---|
+| Running | Plug power > 20 W (runs at ~62 W) for 10 min; drops below 20 W must last 5 min (fan-only or defrost phases) |
+| Baseline (at start) | The **lower** of the 2-hour minimum before start and the room's **24-hour median** |
+| Peak (at start) | The 1-hour maximum before start (or the current average if higher) |
+| Stop level | Baseline + the larger of 2 points and 20 % of the rise (i.e. 80 % of the spike removed) |
+| Stop condition | The 5-minute average ≤ stop level for 10 min after at least 10 min running; or a 2-hour maximum run |
+| Action | Cut the plug, wait 15 s, power it again; if it restarts by itself, cut it and leave it off (logged) |
+| Record | Activity lines at start (power, baseline sources, peak, stop level) and stop (reason, humidity) |
+
+All thresholds are helpers (recovery %, minimum margin, maximum run), tuned from the logged runs. Package: [config/master-bedroom-dehumidifier.yaml](../config/master-bedroom-dehumidifier.yaml).
+
+## 4. First run (16 Nov)
+
+Started 08:50 at 61.9 W; baseline 51.0 %, peak 55.3 %, stop level 53.0 % (the 2-point floor applied: a small spike). Running from 09:00; the average reached ≤ 53 % at ~09:47; plug cut at 09:57:49, restored 09:58:04; the dehumidifier stayed off. About 67 minutes in total, against its 6-hour minimum timer.
+
+## 5. BMS parallels
+
+- **Control against a moving baseline** rather than a fixed setpoint (like a demand-based reset).
+- **Proof of running from power** (a current-switch status) rather than trusting the command.
+- **Minimum run, hold-off and maximum run** to stop short cycling and runaway.
+- **Every action logged with the values used**, so tuning comes from data.
