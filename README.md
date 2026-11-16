@@ -1,14 +1,15 @@
 # Indoor Air Quality Monitoring and Demand-Controlled Ventilation (WIP)
 
-**Monitoring indoor air quality the way a BMS does: CO₂, VOCs, particulates, temperature and humidity per room, alongside outdoor air quality and pollen, with alarm bands and planned demand-controlled ventilation (DCV) logic. Part of the work is being honest about sensor technology: a cheap "CO₂" sensor that actually estimates CO₂ from VOCs is replaced with a true NDIR sensor.**
+**Monitoring and controlling indoor air quality the way a BMS does: CO₂, VOCs, particulates, temperature and humidity per room, alongside outdoor air quality and pollen, with alarm bands and planned demand-controlled ventilation (DCV) logic. Part of the work is being honest about sensor technology: a cheap "CO₂" sensor that actually estimates CO₂ from VOCs is replaced with a true NDIR sensor.**
 
 [![YouTube](https://img.shields.io/badge/YouTube-The%20Control%20Cabinet-red?logo=youtube)](https://www.youtube.com/channel/UC5Cupmz7vlfcodpCX7k8iuQ)
 [![Portfolio](https://img.shields.io/badge/Portfolio-the--control--cabinet-24292f?logo=github)](https://github.com/the-control-cabinet)
 ![Domain](https://img.shields.io/badge/BMS-IAQ%20%2B%20DCV-blue)
-![Status](https://img.shields.io/badge/Status-Work%20in%20progress-orange)
+![Status](https://img.shields.io/badge/Status-First%20control%20live-yellowgreen)
 
 > **The short version:**
 > - **Live now:** Zigbee temperature/humidity sensors across the house; a Zigbee CO₂/VOC sensor (flaky, and *estimated* CO₂); a PM2.5 monitor; an indoor environment module on the weather station; outdoor air-quality and pollen feeds.
+> - **First live control (Nov 2026): a shower dehumidifier** that stops when 80 % of the humidity spike has cleared, judged against the room's own baseline instead of a fixed setpoint, with proof of running from plug power, minimum/maximum run and every run logged ([doc 01](docs/01-shower-dehumidifier-control.md)).
 > - **Next:** a **true NDIR CO₂ sensor** on ESPHome, IAQ bands and alerts, then **DCV logic**: ventilate when CO₂ or humidity rises, hold off when outdoor air or pollen is poor.
 
 **Portfolio position:** Automation level · IAQ and ventilation control. Related: [ESP32 BLE presence](https://github.com/the-control-cabinet/esp32-ble-presence-network) (occupancy input) · [Zigbee network](https://github.com/the-control-cabinet/zigbee-network-migration-z2m) · [HA integration schedule](https://github.com/the-control-cabinet/home-assistant-integration-schedule)
