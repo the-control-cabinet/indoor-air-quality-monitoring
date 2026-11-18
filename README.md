@@ -1,15 +1,14 @@
 # Indoor Air Quality Monitoring and Demand-Controlled Ventilation (WIP)
 
-**Monitoring and controlling indoor air quality the way a BMS does: CO₂, VOCs, particulates, temperature and humidity per room, alongside outdoor air quality and pollen, with alarm bands and planned demand-controlled ventilation (DCV) logic. Part of the work is being honest about sensor technology: a cheap "CO₂" sensor that actually estimates CO₂ from VOCs is replaced with a true NDIR sensor.**
+**Monitoring indoor air quality the way a BMS does: CO₂, VOCs, particulates, temperature and humidity per room, alongside outdoor air quality and pollen, with alarm bands and planned demand-controlled ventilation (DCV) logic. Part of the work is being honest about sensor technology: a cheap "CO₂" sensor that actually estimates CO₂ from VOCs is replaced with a true NDIR sensor.**
 
 [![YouTube](https://img.shields.io/badge/YouTube-The%20Control%20Cabinet-red?logo=youtube)](https://www.youtube.com/channel/UC5Cupmz7vlfcodpCX7k8iuQ)
 [![Portfolio](https://img.shields.io/badge/Portfolio-the--control--cabinet-24292f?logo=github)](https://github.com/the-control-cabinet)
 ![Domain](https://img.shields.io/badge/BMS-IAQ%20%2B%20DCV-blue)
-![Status](https://img.shields.io/badge/Status-First%20control%20live-yellowgreen)
+![Status](https://img.shields.io/badge/Status-Work%20in%20progress-orange)
 
 > **The short version:**
 > - **Live now:** Zigbee temperature/humidity sensors across the house; a Zigbee CO₂/VOC sensor (flaky, and *estimated* CO₂); a PM2.5 monitor; an indoor environment module on the weather station; outdoor air-quality and pollen feeds.
-> - **First live control (Nov 2026): a shower dehumidifier** that stops when 80 % of the humidity spike has cleared, judged against the room's own baseline instead of a fixed setpoint, with proof of running from plug power, minimum/maximum run and every run logged ([doc 01](docs/01-shower-dehumidifier-control.md)).
 > - **Next:** a **true NDIR CO₂ sensor** on ESPHome, IAQ bands and alerts, then **DCV logic**: ventilate when CO₂ or humidity rises, hold off when outdoor air or pollen is poor.
 
 **Portfolio position:** Automation level · IAQ and ventilation control. Related: [ESP32 BLE presence](https://github.com/the-control-cabinet/esp32-ble-presence-network) (occupancy input) · [Zigbee network](https://github.com/the-control-cabinet/zigbee-network-migration-z2m) · [HA integration schedule](https://github.com/the-control-cabinet/home-assistant-integration-schedule)
@@ -37,7 +36,7 @@
 | Ventilation command | Extract fans / window prompt | DO / notify | 📐 Planned |
 | Main bedroom humidity (shower spikes) | Zigbee CO₂/temperature/humidity sensor | AI | ✅ Live |
 | Dehumidifier power (proof of running) | Smart plug power meter | AI | ✅ Live |
-| Dehumidifier stop (power cut and restore) | Smart plug | DO | ✅ Live ([doc 01](docs/01-shower-dehumidifier-control.md)) |
+| Dehumidifier stop (power cut and restore) | Smart plug | DO | ✅ Live, v3 18 Nov ([doc 01](docs/01-shower-dehumidifier-control.md)) |
 
 Data: [data/iaq-points.csv](data/iaq-points.csv)
 
@@ -93,7 +92,7 @@ DCV doesn't have to wait for mechanical ventilation: the **air purifiers and the
 ## 6. Issues and lessons
 - **Flaky Zigbee CO₂/VOC sensor:** stale "failed: lqi" reports, a router-path problem, plus chatty reporting. Fixed with a reporting throttle (60 s); mesh routing is under review.
 - **Estimated CO₂ isn't CO₂:** the main lesson. The sensor's technology determines what it can control.
-- **A fixed humidity target fails when the room's own level drifts** (47-55 % in one week): the dehumidifier now stops when 80 % of the shower spike has cleared, measured against the room's own baseline, which is capped at its 24-hour median because nights run 2.5-3.5 points higher ([doc 01](docs/01-shower-dehumidifier-control.md)).
+- **A fixed humidity target fails when the room's own level drifts** (47-55 % in one week): the dehumidifier now stops when 80 % of the shower spike has cleared, measured against the room's own baseline, which is capped at its 24-hour median because nights run 2.5-3.5 points higher ([doc 01](docs/01-shower-dehumidifier-control.md)). Run two found a restart could reset the maximum-run timer and the peak could be taken too early; v3 stores the start time and tracks the peak.
 
 ## 7. Roadmap
 - [ ] Add an NDIR CO₂ sensor (ESPHome), calibrated against outdoor air (~420 ppm).

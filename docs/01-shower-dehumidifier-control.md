@@ -35,9 +35,26 @@ All thresholds are helpers (recovery %, minimum margin, maximum run), tuned from
 
 Started 08:50 at 61.9 W; baseline 51.0 %, peak 55.3 %, stop level 53.0 % (the 2-point floor applied: a small spike). Running from 09:00; the average reached ≤ 53 % at ~09:47; plug cut at 09:57:49, restored 09:58:04; the dehumidifier stayed off. About 67 minutes in total, against its 6-hour minimum timer.
 
-## 5. BMS parallels
+## 5. Second run (17 Nov) and v3
+
+| | 17 Nov |
+|---|---|
+| Switched on | 08:58, as the showers started (51.2 % and rising) |
+| Real peak | 61.7 % at 09:30, half an hour **after** the start |
+| Baseline / stop level | 49.1 % / 51.1 % |
+| Stopped | 11:34 by the **maximum run**, at 52.3 %; stayed off after the plug was restored |
+| Total | 2 h 36 min |
+
+Two faults showed up:
+1. **The maximum-run timer was reset by a Home Assistant restart.** It counted from the "running" sensor's last change, and the restart at 09:43 reset that, so a 2-hour limit ran 2 h 36 min.
+2. **The peak was captured too early.** It was taken at switch-on, so a spike that kept rising gave too low a peak, and the stop level fell back to the 2-point floor.
+
+**v3 (17 Nov evening):** the start time is stored in a date/time helper when the dehumidifier starts, and the maximum run counts from that (a restart can't reset it); a new automation keeps **raising the stored peak** while the plug draws power, so the stop level follows the real spike; the stop log line now includes the run time. The 80 % recovery setting stays until more large spikes have been logged (on 17 Nov, 75 % recovery came ~30 minutes before the end). First v3 run: 18 Nov from 08:31, the peak tracked 55.3 → 58.4 % in its first 20 minutes.
+
+## 6. BMS parallels
 
 - **Control against a moving baseline** rather than a fixed setpoint (like a demand-based reset).
 - **Proof of running from power** (a current-switch status) rather than trusting the command.
 - **Minimum run, hold-off and maximum run** to stop short cycling and runaway.
 - **Every action logged with the values used**, so tuning comes from data.
+- **State that has to survive a restart lives in a stored value**, not in "time since a sensor last changed" (a controller's run-hours counter, not its uptime).

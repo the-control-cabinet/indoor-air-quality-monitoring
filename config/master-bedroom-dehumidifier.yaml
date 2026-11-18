@@ -1,6 +1,10 @@
 # Master Bedroom dehumidifier auto-off (16 Nov 2026, v2: baseline capped at the 24-hour median,
 # because the room runs 2.5-3.5 points higher overnight than in the afternoon)
-# Save as /config/packages/master_bedroom_humidifier.yaml, then restart HA.
+# 17 Nov 2026, v3: (1) the max-run limit now counts from a stored start time
+#   (input_datetime.master_bedroom_dehumidifier_started), so an HA restart can't reset it (17 Nov: a 09:43
+#   restart stretched a 2 h limit to 2 h 36 min); (2) the peak keeps rising while the dehumidifier runs
+#   (17 Nov: switched on at 51.2 % as the showers started, real peak 61.7 % half an hour later).
+# Save as /config/packages/master_bedroom_humidifier.yaml. Reloads needed: Input datetimes, Automations.
 
 input_number:
   master_bedroom_dehumidifier_recovery:
@@ -46,6 +50,13 @@ input_number:
     unit_of_measurement: "%"
     icon: mdi:water-alert
     mode: box
+
+input_datetime:
+  master_bedroom_dehumidifier_started:
+    name: Master Bedroom dehumidifier started
+    has_date: true
+    has_time: true
+    icon: mdi:clock-start
 
 sensor:
   - platform: statistics
@@ -148,6 +159,11 @@ automation:
           entity_id: input_number.master_bedroom_humidity_peak
         data:
           value: "{{ peak }}"
+      - service: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.master_bedroom_dehumidifier_started
+        data:
+          timestamp: "{{ now().timestamp() }}"
       - delay: "00:00:02"
       - service: logbook.log
         data:
@@ -158,11 +174,37 @@ automation:
             peak {{ peak }} %, now {{ now_avg }} %;
             will stop at {{ states('sensor.master_bedroom_dehumidifier_off_level') }} %.
 
+  - id: master_bedroom_dehumidifier_track_peak
+    alias: "Master Bedroom dehumidifier: keep raising the peak while running"
+    description: >
+      The shower spike often keeps rising after the dehumidifier is switched on.
+      While it is drawing power, raise the stored peak whenever the 5-min average
+      goes above it, so the off level reflects the real spike.
+    mode: queued
+    trigger:
+      - platform: state
+        entity_id: sensor.master_bedroom_humidity_avg_5min
+    condition:
+      - condition: numeric_state
+        entity_id: sensor.sonoff_iplug_master_bedroom_power
+        above: 20
+      - condition: template
+        value_template: >
+          {% set a = states('sensor.master_bedroom_humidity_avg_5min') %}
+          {{ is_number(a) and a | float > states('input_number.master_bedroom_humidity_peak') | float(0) }}
+    action:
+      - service: input_number.set_value
+        target:
+          entity_id: input_number.master_bedroom_humidity_peak
+        data:
+          value: "{{ states('sensor.master_bedroom_humidity_avg_5min') | float }}"
+
   - id: master_bedroom_dehumidifier_auto_off
     alias: "Master Bedroom dehumidifier: off when spike cleared, then re-power plug"
     description: >
       Running at least 10 min, then 5-min average humidity at or below the off
-      level for a further 10 min (or max run reached): cut the plug, wait 15 s,
+      level for a further 10 min (or max run reached, counted from the stored start
+      time so a restart can't reset it): cut the plug, wait 15 s,
       switch the plug back on so the dehumidifier has power for its touch button
       next time. If it restarts on its own, cut the plug again and leave it off.
     mode: single
@@ -180,9 +222,10 @@ automation:
         id: max_run
         value_template: >
           {% set hrs = states('input_number.master_bedroom_dehumidifier_max_run') | float(2) %}
+          {% set started = state_attr('input_datetime.master_bedroom_dehumidifier_started', 'timestamp') %}
           {{ is_state('binary_sensor.master_bedroom_dehumidifier_running', 'on')
-             and (now() - states.binary_sensor.master_bedroom_dehumidifier_running.last_changed).total_seconds()
-                 >= hrs * 3600 - 600 }}
+             and started is number
+             and now().timestamp() - started >= hrs * 3600 }}
     action:
       - variables:
           reason: "{{ 'Spike cleared' if trigger.id == 'spike_cleared' else 'Max run reached' }}"
@@ -221,4 +264,5 @@ automation:
                 {{ reason }}: off at {{ rh_at_off }} % average
                 (off level {{ states('sensor.master_bedroom_dehumidifier_off_level') }} %,
                 baseline {{ states('input_number.master_bedroom_humidity_baseline') }} %,
-                peak {{ states('input_number.master_bedroom_humidity_peak') }} %); plug re-powered.
+                peak {{ states('input_number.master_bedroom_humidity_peak') }} %;
+                ran {{ ((now().timestamp() - state_attr('input_datetime.master_bedroom_dehumidifier_started', 'timestamp') | float(now().timestamp())) / 60) | round(0) | int }} min); plug re-powered.
