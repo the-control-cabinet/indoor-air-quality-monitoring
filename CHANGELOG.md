@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.3.1] - 2026-11-19
+- Doc 01 §6: v3 runs on 18 and 19 Nov (both ended on the maximum run; 2 → 3 h after the first), the decision rule for the recovery setting, and the `initial` trap: the helper's YAML value now matches the chosen 3 h (config/master-bedroom-dehumidifier.yaml), so a reload can't undo it.
+
 ## [0.3.0] - 2026-11-18
 - Dehumidifier v3 (doc 01 §5, config/master-bedroom-dehumidifier.yaml): maximum run counted from a stored start time (an HA restart stretched a 2 h limit to 2 h 36 min on 17 Nov); the peak keeps rising while it runs (switched on before the spike peaked); run time in the stop log. Second run analysed; first v3 run started 18 Nov.
 

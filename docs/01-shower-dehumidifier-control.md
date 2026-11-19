@@ -51,7 +51,21 @@ Two faults showed up:
 
 **v3 (17 Nov evening):** the start time is stored in a date/time helper when the dehumidifier starts, and the maximum run counts from that (a restart can't reset it); a new automation keeps **raising the stored peak** while the plug draws power, so the stop level follows the real spike; the stop log line now includes the run time. The 80 % recovery setting stays until more large spikes have been logged (on 17 Nov, 75 % recovery came ~30 minutes before the end). First v3 run: 18 Nov from 08:31, the peak tracked 55.3 → 58.4 % in its first 20 minutes.
 
-## 6. BMS parallels
+## 6. Runs on v3 (18-19 Nov) and the maximum run
+
+| | 18 Nov | 19 Nov |
+|---|---|---|
+| Run | 08:31:30 → 10:32 (122 min) | 09:04 → 12:10 (~3 h) |
+| Peak tracked / baseline / stop level | 55.3 → 62.1 % / 51.5 % / 53.6 % | stop level 55.8 % |
+| Ended by | **Maximum run** (2 h), average 57.3 % (45 % of the spike cleared) | **Maximum run** (3 h), room ~54 % |
+
+Both v3 fixes worked: the peak followed the real spike, and the maximum run held through the day. After 18 Nov the maximum run was raised **2 → 3 h** (one change). On 19 Nov the room *was* below the stop level by the end but the average hadn't caught up, so it stopped on time instead.
+
+**Decision rule:** if the next run also ends on the maximum run, lower the recovery setting **80 → 70-75 %** (stop when 70-75 % of the spike has cleared).
+
+**A trap found on 19 Nov:** the 3 h was set on the helper only, while the YAML still said `initial: 2`. `initial` puts a helper back to that value on every **Input numbers reload** or restart, and a reload for an unrelated package that afternoon would have reset it. The YAML now holds the chosen value (`initial: 3`). Lesson: **a tuned value lives in the configuration, not only in the UI**, or a routine reload quietly undoes the tuning (on a BMS: setpoints saved to the controller's database, not only written live).
+
+## 7. BMS parallels
 
 - **Control against a moving baseline** rather than a fixed setpoint (like a demand-based reset).
 - **Proof of running from power** (a current-switch status) rather than trusting the command.
