@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.3.2] - 2026-12-01 (batch 22)
+- README: status moved from the title to the status badge; portfolio numbering replaced by the programme steps (A-F) and levels; portfolio badge links to the account page.
+
 ## [0.3.1] - 2026-11-19
 - Doc 01 §6: v3 runs on 18 and 19 Nov (both ended on the maximum run; 2 → 3 h after the first), the decision rule for the recovery setting, and the `initial` trap: the helper's YAML value now matches the chosen 3 h (config/master-bedroom-dehumidifier.yaml), so a reload can't undo it.
 

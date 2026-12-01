@@ -1,5 +1,4 @@
-# Indoor Air Quality Monitoring and Demand-Controlled Ventilation (WIP)
-
+# Indoor Air Quality Monitoring and Demand-Controlled Ventilation
 **Monitoring indoor air quality the way a BMS does: CO₂, VOCs, particulates, temperature and humidity per room, alongside outdoor air quality and pollen, with alarm bands and planned demand-controlled ventilation (DCV) logic. Part of the work is being honest about sensor technology: a cheap "CO₂" sensor that actually estimates CO₂ from VOCs is replaced with a true NDIR sensor.**
 
 [![YouTube](https://img.shields.io/badge/YouTube-The%20Control%20Cabinet-red?logo=youtube)](https://www.youtube.com/channel/UC5Cupmz7vlfcodpCX7k8iuQ)
